@@ -1,0 +1,216 @@
+{% extends 'base.html' %}
+
+{% block title %}Batch CSV &middot; House Price Regression{% endblock %}
+
+{% block body %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+    <div>
+        <h1 class="h2 section-title mb-1">Batch prediction from CSV</h1>
+        <p class="section-sub mb-0">
+            Upload a CSV of districts, validate every row, score with a saved model and download the results.
+        </p>
+    </div>
+    <a class="btn btn-outline-primary btn-sm" href="{{ url_for('main.api_index') }}" target="_blank">REST API docs</a>
+</div>
+
+{% if errors %}
+<div class="alert alert-danger">
+    <strong>The file could not be processed:</strong>
+    <ul class="mb-0 mt-2">
+        {% for e in errors %}<li>{{ e }}</li>{% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<div class="row g-4">
+    <div class="col-xl-4">
+        <div class="card mb-4">
+            <div class="card-header">Upload CSV</div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('main.batch_page') }}" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small" for="file">CSV file *</label>
+                        <input class="form-control" type="file" id="file" name="file" accept=".csv,text/csv" required>
+                        <div class="form-text">Up to 25,000 rows and 16 MB.</div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold small" for="model">Model</label>
+                        <select class="form-select" id="model" name="model">
+                            {% for m in model_choices %}
+                            <option value="{{ m.name }}" {{ 'selected' if selected_model == m.name }}>
+                                {{ m.label }}{% if m.is_best %} (selected best){% endif %}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <button class="btn btn-primary w-100" type="submit">Upload &amp; predict</button>
+                </form>
+                <hr>
+                <div class="small fw-semibold mb-1">Sample files</div>
+                <ul class="small ps-3 mb-0">
+                    <li><a href="{{ url_for('main.sample', filename='batch_input.csv') }}">batch_input.csv</a> &mdash; clean districts</li>
+                    <li><a href="{{ url_for('main.sample', filename='batch_reordered.csv') }}">batch_reordered.csv</a> &mdash; different column order + extra column</li>
+                    <li><a href="{{ url_for('main.sample', filename='batch_messy.csv') }}">batch_messy.csv</a> &mdash; missing values, unknown category, out-of-range value</li>
+                    <li><a href="{{ url_for('main.sample', filename='batch_missing_columns.csv') }}">batch_missing_columns.csv</a> &mdash; demonstrates a clear error</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">Required columns</div>
+            <div class="card-body small">
+                <p class="text-muted-soft mb-2">
+                    Column names are matched case-insensitively, extra columns are ignored and column order does not
+                    matter. Common aliases (<code>lon</code>, <code>lat</code>, <code>income</code>, <code>ocean</code>&hellip;)
+                    are accepted.
+                </p>
+                <code>longitude, latitude, housing_median_age, total_rooms, total_bedrooms, population, households,
+                    median_income, ocean_proximity</code>
+                <ul class="mt-2 mb-0 ps-3 text-muted-soft">
+                    <li>Missing numeric values are imputed by the saved pipeline.</li>
+                    <li>Unknown ocean categories are encoded as all-zero and reported.</li>
+                    <li>Non-numeric text and out-of-range values are flagged in the warnings.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-8">
+        {% if summary %}
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Results &middot; {{ '{:,}'.format(row_count) }} rows scored with {{ model_label }}</span>
+                <a class="btn btn-success btn-sm" href="{{ download_url }}">Download results CSV</a>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-6 col-md-3">
+                        <div class="stat-card p-3 rounded border bg-light">
+                            <div class="stat-label">Mean</div>
+                            <div class="fs-5 fw-bold">${{ '{:,.0f}'.format(summary.mean) }}</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="stat-card teal p-3 rounded border bg-light">
+                            <div class="stat-label">Median</div>
+                            <div class="fs-5 fw-bold">${{ '{:,.0f}'.format(summary.median) }}</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="stat-card amber p-3 rounded border bg-light">
+                            <div class="stat-label">Minimum</div>
+                            <div class="fs-5 fw-bold">${{ '{:,.0f}'.format(summary.min) }}</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="stat-card p-3 rounded border bg-light">
+                            <div class="stat-label">Maximum</div>
+                            <div class="fs-5 fw-bold">${{ '{:,.0f}'.format(summary.max) }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {% if warnings %}
+        <div class="alert alert-warning-soft">
+            <strong>Data-quality warnings ({{ warnings|length }})</strong>
+            <ul class="mb-0 mt-1 small">
+                {% for w in warnings %}<li>{{ w }}</li>{% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {% if drift and drift.checked %}
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Distribution drift check vs training data</span>
+                {% if not drift.sample_sufficient %}
+                <span class="badge text-bg-secondary">Sample too small for alerts</span>
+                {% elif drift.status == 'ok' %}
+                <span class="badge badge-best">No drift detected</span>
+                {% else %}
+                <span class="badge text-bg-danger">Drift detected</span>
+                {% endif %}
+            </div>
+            <div class="card-body">
+                {% if drift.note %}
+                <div class="alert alert-info small mb-3">{{ drift.note }}</div>
+                {% endif %}
+                {% if drift.alerts %}
+                <div class="alert alert-danger small mb-3">
+                    <strong>Alerts</strong>
+                    <ul class="mb-0 mt-1">
+                        {% for a in drift.alerts %}<li>{{ a }}</li>{% endfor %}
+                    </ul>
+                </div>
+                {% else %}
+                <p class="small text-muted-soft">
+                    The uploaded batch looks consistent with the training distribution
+                    (thresholds: mean shift &gt; {{ drift.thresholds.mean_shift_std }} std,
+                    &gt; {{ (drift.thresholds.outside_share * 100) | round(0) }}% outside the training 5&ndash;95% range,
+                    category TV distance &gt; {{ drift.thresholds.tv_distance }}).
+                </p>
+                {% endif %}
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th>Feature</th>
+                                <th class="text-end">Batch mean</th>
+                                <th class="text-end">Training mean</th>
+                                <th class="text-end">Mean shift (std)</th>
+                                <th class="text-end">Outside 5&ndash;95%</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for f in drift.features %}
+                            <tr>
+                                <td><code>{{ f.feature }}</code></td>
+                                {% if f.batch_mean is defined %}
+                                <td class="text-end">{{ '{:,.2f}'.format(f.batch_mean) }}</td>
+                                <td class="text-end">{{ '{:,.2f}'.format(f.train_mean) }}</td>
+                                <td class="text-end">{{ f.mean_shift_std }}</td>
+                                <td class="text-end">{{ (f.share_outside_train_q05_q95 * 100) | round(1) }}%</td>
+                                {% else %}
+                                <td colspan="4" class="text-end">TV distance: {{ f.tv_distance }}</td>
+                                {% endif %}
+                                <td>
+                                    {% if f.drift %}
+                                    <span class="badge text-bg-danger">drift</span>
+                                    {% else %}
+                                    <span class="badge badge-best">ok</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Preview <span class="text-muted-soft fw-normal small">(first 15 rows of {{ '{:,}'.format(row_count) }})</span></span>
+                <a class="small" href="{{ download_url }}">Download all results &rarr;</a>
+            </div>
+            <div class="table-responsive">{{ preview_html | safe }}</div>
+        </div>
+        {% else %}
+        <div class="card">
+            <div class="card-body text-center py-5">
+                <div class="display-6 mb-2">&#128202;</div>
+                <h5 class="fw-bold">No file processed yet</h5>
+                <p class="text-muted-soft mb-0">
+                    Choose one of the sample CSVs and press <em>Upload &amp; predict</em> to see validation,
+                    predictions, drift checks and the downloadable result.
+                </p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,74 @@
+{
+  "generated_at": "2026-12-21T21:45:25+00:00",
+  "model": "xgboost_tuned",
+  "sample_rows": 400,
+  "base_value": 206774.95,
+  "global_importance": [
+    {
+      "feature": "median_income",
+      "mean_abs_shap": 37010.25
+    },
+    {
+      "feature": "ocean_proximity_INLAND",
+      "mean_abs_shap": 26146.19
+    },
+    {
+      "feature": "latitude",
+      "mean_abs_shap": 26112.97
+    },
+    {
+      "feature": "longitude",
+      "mean_abs_shap": 25196.96
+    },
+    {
+      "feature": "population_per_household",
+      "mean_abs_shap": 18974.04
+    },
+    {
+      "feature": "rooms_per_household",
+      "mean_abs_shap": 10892.69
+    },
+    {
+      "feature": "bedrooms_per_rooms",
+      "mean_abs_shap": 6275.02
+    },
+    {
+      "feature": "housing_median_age",
+      "mean_abs_shap": 5021.48
+    },
+    {
+      "feature": "ocean_proximity_NEAR OCEAN",
+      "mean_abs_shap": 2422.2
+    },
+    {
+      "feature": "total_bedrooms",
+      "mean_abs_shap": 1924.56
+    },
+    {
+      "feature": "total_rooms",
+      "mean_abs_shap": 1724.76
+    },
+    {
+      "feature": "population",
+      "mean_abs_shap": 1386.91
+    },
+    {
+      "feature": "households",
+      "mean_abs_shap": 1336.29
+    },
+    {
+      "feature": "ocean_proximity_1H OCEAN",
+      "mean_abs_shap": 1167.13
+    },
+    {
+      "feature": "ocean_proximity_NEAR BAY",
+      "mean_abs_shap": 647.58
+    },
+    {
+      "feature": "ocean_proximity_ISLAND",
+      "mean_abs_shap": 11.45
+    }
+  ],
+  "figure": "figures/shap_global_importance.png",
+  "note": "SHAP values are additive: prediction = base_value + sum(contributions). Computed on the transformed feature space; values are in USD."
+}

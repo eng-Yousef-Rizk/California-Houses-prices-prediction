@@ -1,0 +1,200 @@
+{% extends 'base.html' %}
+
+{% block title %}Model comparison &middot; House Price Regression{% endblock %}
+
+{% block body %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+    <div>
+        <h1 class="h2 section-title mb-1">Model comparison</h1>
+        <p class="section-sub mb-0">
+            All models share the same preprocessing pipeline, the same 85% training split and the same held-out 15%
+            test split. Selection uses 5-fold cross-validation RMSE on the training split only.
+        </p>
+    </div>
+    <a class="btn btn-outline-primary btn-sm" href="{{ url_for('main.api_models') }}" target="_blank">JSON leaderboard</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card stat-card p-3 h-100">
+            <div class="stat-label">Selected model</div>
+            <div class="fs-5 fw-bold">{{ metrics.best_label }}</div>
+            <div class="small text-muted-soft">lowest 5-fold CV RMSE</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card stat-card teal p-3 h-100">
+            <div class="stat-label">Held-out test RMSE</div>
+            <div class="stat-value">${{ '{:,.0f}'.format(metrics.best_rmse) }}</div>
+            <div class="small text-muted-soft">MAE ${{ '{:,.0f}'.format(metrics.best_mae) }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card stat-card amber p-3 h-100">
+            <div class="stat-label">Held-out R&sup2;</div>
+            <div class="stat-value">{{ '{:.3f}'.format(metrics.best_r2) }}</div>
+            <div class="small text-muted-soft">share of price variance explained</div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Leaderboard</span>
+        <span class="small text-muted-soft">RMSE / MAE in USD &middot; lower is better, R&sup2; higher is better</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Model</th>
+                    <th>Family</th>
+                    <th class="text-end">CV RMSE &plusmn; std</th>
+                    <th class="text-end">CV MAE</th>
+                    <th class="text-end">CV R&sup2;</th>
+                    <th class="text-end">Test RMSE</th>
+                    <th class="text-end">Test MAE</th>
+                    <th class="text-end">Test R&sup2;</th>
+                    <th class="text-end">Test MAPE</th>
+                    <th class="text-end">Train (s)</th>
+                    <th class="text-end">Infer. ms/1k</th>
+                    <th class="text-end">Size (MB)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in leaderboard %}
+                <tr class="{{ 'table-success' if row.is_best }}">
+                    <td>{{ loop.index }}</td>
+                    <td>
+                        <span class="fw-semibold">{{ row.label }}</span>
+                        {% if row.is_best %}<span class="badge badge-best ms-1">Selected</span>{% endif %}
+                        {% if row.tuned %}<span class="tuned-star ms-1">&#9733; tuned</span>{% endif %}
+                    </td>
+                    <td class="small text-muted-soft">{{ row.family }}</td>
+                    <td class="text-end text-nowrap">${{ '{:,.0f}'.format(row.cv_rmse) }} &plusmn; {{ '{:,.0f}'.format(row.cv_rmse_std) }}</td>
+                    <td class="text-end text-nowrap">${{ '{:,.0f}'.format(row.cv_mae) }}</td>
+                    <td class="text-end">{{ '{:.3f}'.format(row.cv_r2) }}</td>
+                    <td class="text-end text-nowrap fw-semibold">${{ '{:,.0f}'.format(row.test_rmse) }}</td>
+                    <td class="text-end text-nowrap">${{ '{:,.0f}'.format(row.test_mae) }}</td>
+                    <td class="text-end fw-semibold">{{ '{:.3f}'.format(row.test_r2) }}</td>
+                    <td class="text-end">{{ '{:.1f}'.format(row.test_mape) }}%</td>
+                    <td class="text-end">{{ '{:.1f}'.format(row.train_seconds) }}</td>
+                    <td class="text-end">{{ '{:.2f}'.format(row.inference_ms) }}</td>
+                    <td class="text-end">{{ '{:.2f}'.format(row.size_mb) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header">Diagnostics of the selected model</div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6 figure-card">
+                        <img src="{{ url_for('main.media', filename='pred_vs_actual.png') }}" alt="Predicted vs actual">
+                        <div class="figure-caption">Predicted vs actual on the held-out test set; points on the red
+                            diagonal are perfect predictions.</div>
+                    </div>
+                    <div class="col-md-6 figure-card">
+                        <img src="{{ url_for('main.media', filename='residuals.png') }}" alt="Residual analysis">
+                        <div class="figure-caption">Residuals vs predictions and their distribution; errors widen for
+                            very expensive districts near the cap.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header">What the metrics mean</div>
+            <div class="card-body small">
+                <ul class="mb-0">
+                    <li class="mb-2"><strong>MAE</strong> &mdash; average absolute error in USD: the typical miss.</li>
+                    <li class="mb-2"><strong>MSE</strong> &mdash; squared error, penalises large misses heavily.</li>
+                    <li class="mb-2"><strong>RMSE</strong> &mdash; square root of MSE, in USD; the selection metric.</li>
+                    <li class="mb-2"><strong>R&sup2;</strong> &mdash; fraction of target variance explained (1 = perfect,
+                        0 = no better than predicting the mean).</li>
+                    <li class="mb-2"><strong>MAPE</strong> &mdash; mean absolute percentage error.</li>
+                    <li class="mb-2"><strong>CV RMSE</strong> &mdash; mean of 5 folds on the training split; used to pick
+                        the model and tune hyper-parameters.</li>
+                    <li><strong>Test metrics</strong> &mdash; reported once on the untouched 15% hold-out set.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6 figure-card">
+        <div class="card p-3 h-100">
+            <div class="card-header px-0 pt-0 bg-transparent">Feature importance &mdash; permutation importance</div>
+            <img src="{{ url_for('main.media', filename='feature_importance.png') }}" alt="Permutation importance">
+            <div class="figure-caption">Increase in test RMSE when one raw input is shuffled. Because count features
+                (rooms, bedrooms, population, households) are strongly correlated, shuffling any one of them looks
+                costly &mdash; treat this as <em>are these columns used</em>, not as a clean ranking of drivers. The
+                SHAP chart beside it gives a cleaner picture: median income and ocean proximity dominate.</div>
+        </div>
+    </div>
+    <div class="col-lg-6 figure-card">
+        <div class="card p-3 h-100">
+            <div class="card-header px-0 pt-0 bg-transparent">Feature effects &mdash; global SHAP</div>
+            <img src="{{ url_for('main.media', filename='shap_global_importance.png') }}" alt="Global SHAP importance">
+            <div class="figure-caption">Mean absolute SHAP value per transformed feature (USD): how much each feature
+                moves predictions on average.</div>
+        </div>
+    </div>
+    <div class="col-lg-6 figure-card">
+        <div class="card p-3 h-100">
+            <div class="card-header px-0 pt-0 bg-transparent">Learning curve</div>
+            <img src="{{ url_for('main.media', filename='learning_curve.png') }}" alt="Learning curve">
+            <div class="figure-caption">Training vs validation RMSE as more training districts are added; a small gap
+                means the model is not badly over-fitting.</div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">Hyper-parameters of the selected model</div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Parameter</th><th class="text-end">Value</th></tr></thead>
+                    <tbody>
+                        {% for key, value in metadata.models[metadata.best_model].params.items() if value is not none %}
+                        <tr>
+                            <td><code>{{ key }}</code></td>
+                            <td class="text-end"><code>{{ value }}</code></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-body small text-muted-soft">
+                Saved pipeline: normalisation &rarr; ratio feature engineering &rarr; median imputation &rarr;
+                StandardScaler &rarr; one-hot encoding &rarr; estimator. Loaded from
+                <code>artifacts/models/{{ metadata.best_model }}.joblib</code> without retraining.
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">Model notes</div>
+    <div class="card-body">
+        <div class="row g-3">
+            {% for name, info in metadata.models.items() %}
+            <div class="col-md-6 col-xl-4">
+                <div class="border rounded-3 p-3 h-100 bg-white">
+                    <div class="fw-semibold">{{ info.label }}</div>
+                    <div class="small text-muted-soft mb-1">{{ info.family }}</div>
+                    <div class="small">{{ info.description }}</div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

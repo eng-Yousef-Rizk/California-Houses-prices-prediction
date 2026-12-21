@@ -1,0 +1,205 @@
+{% extends 'base.html' %}
+
+{% block title %}Dataset &amp; EDA &middot; House Price Regression{% endblock %}
+
+{% block head %}
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+{% endblock %}
+
+{% block body %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+    <div>
+        <h1 class="h2 section-title mb-1">Dataset exploration</h1>
+        <p class="section-sub mb-0">
+            California housing districts (1990 US census) &middot; {{ '{:,}'.format(summary.n_rows) }} rows &times;
+            {{ summary.n_cols }} columns &middot; target: <code>median_house_value</code>
+        </p>
+    </div>
+    <a class="btn btn-outline-primary btn-sm" href="{{ url_for('main.api_dataset_summary') }}" target="_blank">JSON summary</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card p-3">
+            <div class="stat-label">Target mean</div>
+            <div class="stat-value">${{ '{:,.0f}'.format(summary.target.mean) }}</div>
+            <div class="small text-muted-soft">median ${{ '{:,.0f}'.format(summary.target.median) }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card teal p-3">
+            <div class="stat-label">Target range</div>
+            <div class="stat-value">${{ '{:,.0f}'.format(summary.target.min) }}</div>
+            <div class="small text-muted-soft">to ${{ '{:,.0f}'.format(summary.target.max) }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card amber p-3">
+            <div class="stat-label">Missing cells</div>
+            <div class="stat-value">{{ '{:,}'.format(summary.n_missing) }}</div>
+            <div class="small text-muted-soft">{{ (summary.n_missing / summary.n_rows * 100) | round(2) }}% of the table</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card stat-card p-3">
+            <div class="stat-label">Strongest correlate</div>
+            <div class="stat-value">r = {{ '{:.2f}'.format(summary.correlations.median_income) }}</div>
+            <div class="small text-muted-soft">median_income</div>
+        </div>
+    </div>
+</div>
+
+<!-- ------------------------------------------------------------------ audit -->
+<div class="card mb-4">
+    <div class="card-header">Data-quality audit (before &amp; after cleaning)</div>
+    <div class="card-body">
+        <div class="row g-4">
+            <div class="col-lg-5">
+                <h6 class="fw-bold">Missing values</h6>
+                <table class="table table-sm mb-3">
+                    <thead>
+                        <tr><th>Column</th><th class="text-end">Missing</th><th class="text-end">Share</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for col, info in audit.missing.items() %}
+                        <tr>
+                            <td><code>{{ col }}</code></td>
+                            <td class="text-end">{{ '{:,}'.format(info.count) }}</td>
+                            <td class="text-end">{{ info.pct }}%</td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="3">No missing values.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <h6 class="fw-bold">Cleaning decisions</h6>
+                <ul class="small mb-0">
+                    <li><code>&lt;1H OCEAN</code> is normalised to <code>1H OCEAN</code> so the category is not split
+                        into two labels.</li>
+                    <li>Duplicate rows: <strong>{{ audit.duplicate_rows }}</strong>; duplicate feature rows:
+                        <strong>{{ audit.duplicate_feature_rows }}</strong>.</li>
+                    <li>Rare category <strong>{{ audit.rare_categories | join(', ') or 'none' }}</strong> has only a
+                        handful of districts &mdash; kept, but its estimate is unreliable.</li>
+                    <li>Missing <code>total_bedrooms</code> is imputed by the <em>training median</em> inside the saved
+                        pipeline (about {{ audit.missing.get('total_bedrooms', {}).get('pct', 0) }}% of rows) &mdash; no rows
+                        are dropped.</li>
+                    <li><strong>{{ '{:,}'.format(audit.target_capped_rows) }}</strong> districts
+                        ({{ audit.target_capped_pct }}%) are clipped at ${{ '{:,.0f}'.format(metadata.get('target_cap', 500001)) }}
+                        in the source data &mdash; a documented limitation.</li>
+                    <li>Valid extreme districts are <strong>kept</strong>: they are real (large districts), not errors.
+                        Tree models handle skew; ratio features reduce it.</li>
+                </ul>
+            </div>
+            <div class="col-lg-4">
+                <h6 class="fw-bold">Ocean proximity categories</h6>
+                <table class="table table-sm">
+                    <thead>
+                        <tr><th>Category</th><th class="text-end">Districts</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for cat, count in audit.ocean_proximity_cleaned.items() %}
+                        <tr><td>{{ cat }}</td><td class="text-end">{{ '{:,}'.format(count) }}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <p class="small text-muted-soft mb-0">
+                    Raw values included <code>&lt;1H OCEAN</code>; after cleaning the five canonical labels remain.
+                </p>
+            </div>
+            <div class="col-lg-3">
+                <h6 class="fw-bold">Consistency checks</h6>
+                <ul class="small mb-0">
+                    <li>total_rooms &le; 0: <strong>{{ audit.invalid_records.total_rooms_non_positive }}</strong></li>
+                    <li>households &le; 0: <strong>{{ audit.invalid_records.households_non_positive }}</strong></li>
+                    <li>bedrooms &gt; rooms: <strong>{{ audit.invalid_records.total_bedrooms_gt_total_rooms }}</strong></li>
+                    <li>households &gt; population: <strong>{{ audit.invalid_records.households_gt_population }}</strong></li>
+                    <li>median_income max: <strong>{{ audit.median_income_max }}</strong> (top-coded)</li>
+                </ul>
+                <p class="small text-muted-soft mt-2 mb-0">
+                    No invalid records were found, so no rows were removed.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ------------------------------------------------------- interactive charts -->
+<h2 class="section-title h4">Interactive charts</h2>
+<p class="section-sub">Hover, zoom and filter &mdash; each chart answers a written question.</p>
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card chart-card p-3 h-100">
+            {{ charts.target_hist | safe }}
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card chart-card p-3 h-100">
+            {{ charts.ocean_bar | safe }}
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card chart-card p-3 h-100">
+            {{ charts.income_scatter | safe }}
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card chart-card p-3 h-100">
+            {{ charts.corr_bar | safe }}
+        </div>
+    </div>
+    <div class="col-12">
+        <div class="card chart-card p-3">
+            {{ charts.geo_bubble | safe }}
+        </div>
+    </div>
+</div>
+
+<!-- ------------------------------------------------------------- EDA answers -->
+<h2 class="section-title h4">Analytical questions &amp; answers</h2>
+<p class="section-sub">
+    {{ eda.n_questions or 0 }} questions answered &middot; chart types covered:
+    {{ eda.chart_types_covered | join(', ') if eda.chart_types_covered else 'run src.eda' }}
+</p>
+
+{% for q in eda.questions %}
+<details class="qa" {{ 'open' if loop.first }}>
+    <summary>{{ q.id }} &mdash; {{ q.question }}</summary>
+    <p class="mb-3"><strong>Answer:</strong> {{ q.answer }}</p>
+    <div class="row g-2">
+        {% for fig in q.figures %}
+        <div class="col-lg-6">
+            <div class="figure-card">
+                <img src="{{ url_for('main.media', filename=fig.split('/')[-1]) }}" alt="{{ q.question }}" loading="lazy">
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    <div class="small text-muted-soft mt-2">Chart type(s): {{ q.chart_types | join(', ') }}</div>
+</details>
+{% else %}
+<div class="alert alert-warning-soft">EDA report not found. Run <code>python -m src.eda</code>.</div>
+{% endfor %}
+
+<div class="card mt-4">
+    <div class="card-header">Numeric summary (raw data, before imputation)</div>
+    <div class="table-responsive">
+        <table class="table table-sm table-striped mb-0">
+            <thead>
+                <tr><th>Statistic</th><th class="text-end">count</th><th class="text-end">mean</th><th class="text-end">std</th>
+                    <th class="text-end">min</th><th class="text-end">25%</th><th class="text-end">50%</th>
+                    <th class="text-end">75%</th><th class="text-end">max</th></tr>
+            </thead>
+            <tbody>
+                {% for col, row in audit.describe.items() %}
+                <tr>
+                    <td><code>{{ col }}</code></td>
+                    {% for stat in ['count', 'mean', 'std', 'min', '25%', '50%', '75%', 'max'] %}
+                    <td class="text-end">{{ '{:,.2f}'.format(row[stat]) }}</td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,182 @@
+{% extends 'base.html' %}
+
+{% block title %}Predict &middot; House Price Regression{% endblock %}
+
+{% block body %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+    <div>
+        <h1 class="h2 section-title mb-1">Predict one district</h1>
+        <p class="section-sub mb-0">
+            Enter the district indicators. The saved preprocessing pipeline validates and transforms the record,
+            then the selected model estimates the median house value.
+        </p>
+    </div>
+    <a class="btn btn-outline-primary btn-sm" href="{{ url_for('main.api_index') }}" target="_blank">REST API docs</a>
+</div>
+
+{% if errors %}
+<div class="alert alert-danger">
+    <strong>Please fix the following {{ errors|length }} problem{{ 's' if errors|length > 1 else '' }}:</strong>
+    <ul class="mb-0 mt-2">
+        {% for e in errors %}<li>{{ e }}</li>{% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+{% if warnings %}
+<div class="alert alert-warning-soft">
+    <strong>Warnings</strong>
+    <ul class="mb-0 mt-1">
+        {% for w in warnings %}<li>{{ w }}</li>{% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<div class="row g-4">
+    <div class="col-xl-7">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>District record</span>
+                <span class="small text-muted-soft">Fields marked * are required</span>
+            </div>
+            <div class="card-body">
+                <form method="POST" action="{{ url_for('main.predict_page') }}" id="predict-form" novalidate>
+                    <div class="row g-3">
+                        {% for name, label, example_value, hint in fields %}
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small" for="field-{{ name }}">{{ label }} *</label>
+                            <input class="form-control" type="number" step="any" id="field-{{ name }}" name="{{ name }}"
+                                value="{{ form.get(name, '') }}" placeholder="{{ hint }}"
+                                aria-label="{{ label }}" required>
+                        </div>
+                        {% endfor %}
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small" for="field-ocean_proximity">Ocean proximity *</label>
+                            <select class="form-select" id="field-ocean_proximity" name="ocean_proximity" required>
+                                <option value="" disabled {{ 'selected' if not form.get('ocean_proximity') }}>Choose a category…</option>
+                                {% for cat in ocean_categories %}
+                                <option value="{{ cat }}" {{ 'selected' if form.get('ocean_proximity') == cat }}>{{ cat }}</option>
+                                {% endfor %}
+                            </select>
+                            <div class="form-text">Location relative to the ocean / bay.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small" for="model">Model</label>
+                            <select class="form-select" id="model" name="model">
+                                {% for m in model_choices %}
+                                <option value="{{ m.name }}" {{ 'selected' if selected_model == m.name }}>
+                                    {{ m.label }}{% if m.is_best %} (selected best){% endif %}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            <div class="form-text">All models use the same saved preprocessing pipeline.</div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                        <button class="btn btn-primary px-4" type="submit">Predict median house value</button>
+                        <button class="btn btn-outline-secondary" type="button" id="fill-example">Fill example</button>
+                        <a class="btn btn-link" href="{{ url_for('main.predict_page') }}">Reset</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-5">
+        {% if result %}
+        <div class="result-box mb-3">
+            <div class="text-uppercase small fw-semibold text-muted-soft">Estimated median house value</div>
+            <div class="result-value">{{ result.prediction_fmt }}</div>
+            <div class="small text-muted-soft mt-1">
+                Model: <strong>{{ result.model_label }}</strong> &middot;
+                typical test error: RMSE ${{ '{:,.0f}'.format(result.rmse) }} / MAE ${{ '{:,.0f}'.format(result.mae) }}
+                (R&sup2; {{ '{:.3f}'.format(result.r2) }})
+            </div>
+            <div class="small text-muted-soft mt-2">
+                A district median price is an estimate for a neighbourhood of homes, not a specific house.
+            </div>
+        </div>
+
+        <div class="card mb-3">
+            <div class="card-header">Input record used</div>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <tbody>
+                        {% for key, value in result.record.items() %}
+                        <tr>
+                            <td class="text-muted-soft">{{ key }}</td>
+                            <td class="text-end fw-semibold">{{ value }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">Why this prediction? <span class="text-muted-soft fw-normal small">(SHAP)</span></div>
+            <div class="card-body">
+                {% if explanation %}
+                <p class="small text-muted-soft mb-3">
+                    Base value ${{ '{:,.0f}'.format(explanation.base_value) }} &rarr; prediction
+                    ${{ '{:,.0f}'.format(explanation.prediction) }}. Red bars push the price up, blue bars pull it down.
+                </p>
+                {% for c in explanation.top %}
+                <div class="mb-2">
+                    <div class="d-flex justify-content-between small">
+                        <span>{{ c.feature }}</span>
+                        <strong class="{{ 'text-danger' if c.contribution > 0 else 'text-primary' }}">
+                            {{ '+' if c.contribution > 0 }}${{ '{:,.0f}'.format(c.contribution) }}
+                        </strong>
+                    </div>
+                    <div class="shap-bar">
+                        <span class="{{ 'bar-pos' if c.contribution > 0 else 'bar-neg' }}" style="width: {{ c.pct }}%"></span>
+                    </div>
+                </div>
+                {% endfor %}
+                {% elif explain_error %}
+                <p class="small text-muted-soft mb-0">{{ explain_error }}</p>
+                {% else %}
+                <p class="small text-muted-soft mb-0">Submit the form to see which features moved the prediction.</p>
+                {% endif %}
+            </div>
+        </div>
+        {% else %}
+        <div class="card">
+            <div class="card-header">How prediction works</div>
+            <div class="card-body small text-muted-soft">
+                <ol class="ps-3 mb-0">
+                    <li class="mb-2">Inputs are checked for required fields, numeric types, plausible ranges and a
+                        valid ocean category.</li>
+                    <li class="mb-2">Ratio features are derived (rooms per household, bedrooms per room, population
+                        per household).</li>
+                    <li class="mb-2">The saved pipeline imputes, scales and one-hot encodes &mdash; fitted on training
+                        data only, so there is no leakage.</li>
+                    <li class="mb-2">The chosen regression model returns a price in USD; extreme outputs are clipped at
+                        zero.</li>
+                    <li>For tree models, a SHAP breakdown explains the drivers of this specific estimate.</li>
+                </ol>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const EXAMPLE = {{ example | tojson }};
+    document.getElementById('fill-example').addEventListener('click', function () {
+        Object.entries(EXAMPLE).forEach(function ([key, value]) {
+            const el = document.getElementById('field-' + key);
+            if (!el) return;
+            if (el.tagName === 'SELECT') {
+                if ([...el.options].some(o => o.value === value)) el.value = value;
+            } else {
+                el.value = value;
+            }
+        });
+    });
+</script>
+{% endblock %}

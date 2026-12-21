@@ -1,0 +1,943 @@
+{
+  "project": "House Price Regression - End-to-End ML System",
+  "created_at": "2026-12-21T21:38:19+00:00",
+  "target": "median_house_value",
+  "target_unit": "USD",
+  "n_rows_raw": 20640,
+  "n_train": 17544,
+  "n_test": 3096,
+  "test_size": 0.15,
+  "random_state": 42,
+  "cv_folds": 5,
+  "best_model": "xgboost_tuned",
+  "selection_metric": "cv_rmse_mean (5-fold CV on the training split)",
+  "feature_columns": [
+    "longitude",
+    "latitude",
+    "housing_median_age",
+    "total_rooms",
+    "total_bedrooms",
+    "population",
+    "households",
+    "median_income",
+    "ocean_proximity"
+  ],
+  "engineered_features": [
+    "rooms_per_household",
+    "bedrooms_per_rooms",
+    "population_per_household"
+  ],
+  "models": {
+    "linear_regression": {
+      "name": "linear_regression",
+      "label": "Linear Regression (OLS)",
+      "family": "Linear",
+      "description": "Ordinary least squares baseline. Fits a global linear relationship; interpretable coefficients but unable to capture non-linearity.",
+      "params": {
+        "copy_X": true,
+        "fit_intercept": true,
+        "n_jobs": null,
+        "positive": false,
+        "tol": 1e-06
+      },
+      "tuned": false,
+      "tuning": null,
+      "cv": {
+        "folds": 5,
+        "cv_rmse_mean": 67872.89406918344,
+        "cv_rmse_std": 1249.4671154812709,
+        "cv_mae_mean": 48841.72076904385,
+        "cv_mae_std": 777.5329958379288,
+        "cv_r2_mean": 0.6549165067674305,
+        "cv_r2_std": 0.009423104430991182,
+        "cv_train_rmse_mean": 67572.96495494916,
+        "fit_time_mean": 0.10557479858398437,
+        "score_time_mean": 0.013567352294921875
+      },
+      "test": {
+        "mae": 50119.22356633609,
+        "mse": 4844702520.855721,
+        "rmse": 69603.89731082392,
+        "r2": 0.6303186871802546,
+        "mape": 29.35727569695734
+      },
+      "train_seconds": 2.91,
+      "inference_ms_per_1k": 3.116,
+      "model_size_mb": 0.0,
+      "file": "models/linear_regression.joblib"
+    },
+    "ridge": {
+      "name": "ridge",
+      "label": "Ridge Regression",
+      "family": "Linear (regularised)",
+      "description": "L2-regularised linear model that stabilises coefficients on correlated features.",
+      "params": {
+        "alpha": 1.0,
+        "copy_X": true,
+        "fit_intercept": true,
+        "max_iter": null,
+        "positive": false,
+        "random_state": 42,
+        "solver": "auto",
+        "tol": 0.0001
+      },
+      "tuned": false,
+      "tuning": null,
+      "cv": {
+        "folds": 5,
+        "cv_rmse_mean": 67870.9648234811,
+        "cv_rmse_std": 1253.0281806558828,
+        "cv_mae_mean": 48843.610286022966,
+        "cv_mae_std": 778.7412840570404,
+        "cv_r2_mean": 0.6549357020818762,
+        "cv_r2_std": 0.009462246437125798,
+        "cv_train_rmse_mean": 67574.48160046848,
+        "fit_time_mean": 0.1051170825958252,
+        "score_time_mean": 0.014435672760009765
+      },
+      "test": {
+        "mae": 50121.282792379774,
+        "mse": 4844925124.975475,
+        "rmse": 69605.496370441,
+        "r2": 0.6303017010840237,
+        "mape": 29.3590747778453
+      },
+      "train_seconds": 2.22,
+      "inference_ms_per_1k": 3.151,
+      "model_size_mb": 0.0,
+      "file": "models/ridge.joblib"
+    },
+    "decision_tree": {
+      "name": "decision_tree",
+      "label": "Decision Tree Regressor",
+      "family": "Tree",
+      "description": "Single CART regression tree. Captures non-linearity and interactions but over-fits without depth control.",
+      "params": {
+        "categorical_features": null,
+        "ccp_alpha": 0.0,
+        "criterion": "squared_error",
+        "max_depth": 12,
+        "max_features": null,
+        "max_leaf_nodes": null,
+        "min_impurity_decrease": 0.0,
+        "min_samples_leaf": 20,
+        "min_samples_split": 2,
+        "min_weight_fraction_leaf": 0.0,
+        "monotonic_cst": null,
+        "random_state": 42,
+        "splitter": "best"
+      },
+      "tuned": false,
+      "tuning": null,
+      "cv": {
+        "folds": 5,
+        "cv_rmse_mean": 58465.65267194893,
+        "cv_rmse_std": 1776.0436070293376,
+        "cv_mae_mean": 39346.138354655995,
+        "cv_mae_std": 960.2980912309962,
+        "cv_r2_mean": 0.7437505760151705,
+        "cv_r2_std": 0.01481138506720166,
+        "cv_train_rmse_mean": 49304.11494153367,
+        "fit_time_mean": 0.1349946975708008,
+        "score_time_mean": 0.012149810791015625
+      },
+      "test": {
+        "mae": 38643.30344970467,
+        "mse": 3403558793.9603024,
+        "rmse": 58340.02737366775,
+        "r2": 0.7402870294318522,
+        "mape": 21.855466286876833
+      },
+      "train_seconds": 1.73,
+      "inference_ms_per_1k": 2.837,
+      "model_size_mb": 0.03,
+      "file": "models/decision_tree.joblib"
+    },
+    "adaboost": {
+      "name": "adaboost",
+      "label": "AdaBoost Regressor",
+      "family": "Boosting ensemble",
+      "description": "Sequentially re-weights residuals using shallow trees. More stable than a single tree, sensitive to noisy outliers.",
+      "params": {
+        "estimator": null,
+        "learning_rate": 0.05,
+        "loss": "linear",
+        "n_estimators": 150,
+        "random_state": 42
+      },
+      "tuned": false,
+      "tuning": null,
+      "cv": {
+        "folds": 5,
+        "cv_rmse_mean": 70566.75186862475,
+        "cv_rmse_std": 1120.6115755419792,
+        "cv_mae_mean": 55298.62460403497,
+        "cv_mae_std": 731.0456023507544,
+        "cv_r2_mean": 0.6269519218431621,
+        "cv_r2_std": 0.010012352696939428,
+        "cv_train_rmse_mean": 69755.08835926524,
+        "fit_time_mean": 4.968773555755615,
+        "score_time_mean": 0.07632360458374024
+      },
+      "test": {
+        "mae": 55521.83511012056,
+        "mse": 5050935019.33979,
+        "rmse": 71069.93048638637,
+        "r2": 0.6145818487557109,
+        "mape": 35.52322956876935
+      },
+      "train_seconds": 10.28,
+      "inference_ms_per_1k": 13.589,
+      "model_size_mb": 0.06,
+      "file": "models/adaboost.joblib"
+    },
+    "random_forest": {
+      "name": "random_forest",
+      "label": "Random Forest Regressor",
+      "family": "Bagging ensemble",
+      "description": "Bagged de-correlated trees. Strong, low-variance baseline that is robust to outliers and needs little preprocessing.",
+      "params": {
+        "bootstrap": true,
+        "categorical_features": null,
+        "ccp_alpha": 0.0,
+        "criterion": "squared_error",
+        "max_depth": 20,
+        "max_features": 0.6,
+        "max_leaf_nodes": null,
+        "max_samples": null,
+        "min_impurity_decrease": 0.0,
+        "min_samples_leaf": 2,
+        "min_samples_split": 2,
+        "min_weight_fraction_leaf": 0.0,
+        "monotonic_cst": null,
+        "n_estimators": 200,
+        "n_jobs": -1,
+        "oob_score": false,
+        "random_state": 42,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "tuned": false,
+      "tuning": null,
+      "cv": {
+        "folds": 5,
+        "cv_rmse_mean": 48954.20689812926,
+        "cv_rmse_std": 1191.7229464519935,
+        "cv_mae_mean": 32089.076517049565,
+        "cv_mae_std": 601.7158142740569,
+        "cv_r2_mean": 0.8204331945412863,
+        "cv_r2_std": 0.007546100755904543,
+        "cv_train_rmse_mean": 23983.721399746853,
+        "fit_time_mean": 4.033618021011352,
+        "score_time_mean": 0.6116622924804688
+      },
+      "test": {
+        "mae": 31456.668186406077,
+        "mse": 2342340054.0924516,
+        "rmse": 48397.727778196895,
+        "r2": 0.821264702520017,
+        "mape": 17.852849646134793
+      },
+      "train_seconds": 6.37,
+      "inference_ms_per_1k": 26.343,
+      "model_size_mb": 34.3,
+      "file": "models/random_forest.joblib"
+    },
+    "xgboost": {
+      "name": "xgboost",
+      "label": "XGBoost Regressor",
+      "family": "Gradient boosting",
+      "description": "Regularised gradient-boosted trees; the strongest model in the original notebook and the default model of the application.",
+      "params": {
+        "objective": "reg:squarederror",
+        "base_score": null,
+        "booster": null,
+        "callbacks": null,
+        "colsample_bylevel": null,
+        "colsample_bynode": null,
+        "colsample_bytree": 0.8,
+        "device": null,
+        "early_stopping_rounds": null,
+        "enable_categorical": true,
+        "eval_metric": null,
+        "feature_types": null,
+        "feature_weights": null,
+        "gamma": null,
+        "grow_policy": null,
+        "importance_type": null,
+        "interaction_constraints": null,
+        "learning_rate": 0.05,
+        "max_bin": null,
+        "max_cat_threshold": null,
+        "max_cat_to_onehot": null,
+        "max_delta_step": null,
+        "max_depth": 7,
+        "max_leaves": null,
+        "min_child_weight": 2,
+        "missing": null,
+        "monotone_constraints": null,
+        "multi_strategy": null,
+        "n_estimators": 400,
+        "n_jobs": -1,
+        "num_parallel_tree": null,
+        "random_state": 42,
+        "reg_alpha": null,
+        "reg_lambda": 1.0,
+        "sampling_method": null,
+        "scale_pos_weight": null,
+        "subsample": 0.9,
+        "tree_method": "hist",
+        "validate_parameters": null,
+        "verbosity": null
+      },
+      "tuned": false,
+      "tuning": null,
+      "cv": {
+        "folds": 5,
+        "cv_rmse_mean": 44952.05625,
+        "cv_rmse_std": 1233.7532218174633,
+        "cv_mae_mean": 29045.84765625,
+        "cv_mae_std": 530.5308385228698,
+        "cv_r2_mean": 0.848572313785553,
+        "cv_r2_std": 0.007333368603374529,
+        "cv_train_rmse_mean": 22394.103125,
+        "fit_time_mean": 3.8286104679107664,
+        "score_time_mean": 0.04223618507385254
+      },
+      "test": {
+        "mae": 28515.849263666827,
+        "mse": 1907558014.0745509,
+        "rmse": 43675.59975632333,
+        "r2": 0.8544413102998224,
+        "mape": 16.226408939379766
+      },
+      "train_seconds": 5.08,
+      "inference_ms_per_1k": 5.189,
+      "model_size_mb": 1.13,
+      "file": "models/xgboost.joblib"
+    },
+    "random_forest_tuned": {
+      "name": "random_forest_tuned",
+      "label": "Random Forest Regressor (tuned)",
+      "family": "Bagging ensemble",
+      "description": "Bagged de-correlated trees. Strong, low-variance baseline that is robust to outliers and needs little preprocessing.",
+      "params": {
+        "bootstrap": true,
+        "categorical_features": null,
+        "ccp_alpha": 0.0,
+        "criterion": "squared_error",
+        "max_depth": 13,
+        "max_features": 0.4,
+        "max_leaf_nodes": null,
+        "max_samples": null,
+        "min_impurity_decrease": 0.0,
+        "min_samples_leaf": 2,
+        "min_samples_split": 2,
+        "min_weight_fraction_leaf": 0.0,
+        "monotonic_cst": null,
+        "n_estimators": 160,
+        "n_jobs": -1,
+        "oob_score": false,
+        "random_state": 42,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "tuned": true,
+      "tuning": {
+        "best_params": {
+          "n_estimators": 160,
+          "min_samples_leaf": 2,
+          "max_features": 0.4,
+          "max_depth": 13
+        },
+        "search_seconds": 6.0
+      },
+      "cv": {
+        "folds": 5,
+        "cv_rmse_mean": 49766.572782114694,
+        "cv_rmse_std": 1079.253483474655,
+        "cv_mae_mean": 33316.24688519513,
+        "cv_mae_std": 636.0972099128759,
+        "cv_r2_mean": 0.8144408083954389,
+        "cv_r2_std": 0.006798874522476124,
+        "cv_train_rmse_mean": 32839.083046775966,
+        "fit_time_mean": 1.8689169406890869,
+        "score_time_mean": 0.5949309825897217
+      },
+      "test": {
+        "mae": 32881.317803300415,
+        "mse": 2436213517.9474597,
+        "rmse": 49358.013715580775,
+        "r2": 0.814101566041056,
+        "mape": 18.799373099731312
+      },
+      "train_seconds": 9.46,
+      "inference_ms_per_1k": 17.237,
+      "model_size_mb": 11.7,
+      "file": "models/random_forest_tuned.joblib"
+    },
+    "xgboost_tuned": {
+      "name": "xgboost_tuned",
+      "label": "XGBoost Regressor (tuned)",
+      "family": "Gradient boosting",
+      "description": "Regularised gradient-boosted trees; the strongest model in the original notebook and the default model of the application.",
+      "params": {
+        "objective": "reg:squarederror",
+        "base_score": null,
+        "booster": null,
+        "callbacks": null,
+        "colsample_bylevel": null,
+        "colsample_bynode": null,
+        "colsample_bytree": 0.8,
+        "device": null,
+        "early_stopping_rounds": null,
+        "enable_categorical": true,
+        "eval_metric": null,
+        "feature_types": null,
+        "feature_weights": null,
+        "gamma": null,
+        "grow_policy": null,
+        "importance_type": null,
+        "interaction_constraints": null,
+        "learning_rate": 0.05,
+        "max_bin": null,
+        "max_cat_threshold": null,
+        "max_cat_to_onehot": null,
+        "max_delta_step": null,
+        "max_depth": 7,
+        "max_leaves": null,
+        "min_child_weight": 1,
+        "missing": null,
+        "monotone_constraints": null,
+        "multi_strategy": null,
+        "n_estimators": 400,
+        "n_jobs": -1,
+        "num_parallel_tree": null,
+        "random_state": 42,
+        "reg_alpha": null,
+        "reg_lambda": 1.0,
+        "sampling_method": null,
+        "scale_pos_weight": null,
+        "subsample": 0.9,
+        "tree_method": "hist",
+        "validate_parameters": null,
+        "verbosity": null
+      },
+      "tuned": true,
+      "tuning": {
+        "best_params": {
+          "subsample": 0.9,
+          "n_estimators": 400,
+          "min_child_weight": 1,
+          "max_depth": 7,
+          "learning_rate": 0.05,
+          "colsample_bytree": 0.8
+        },
+        "search_seconds": 7.7
+      },
+      "cv": {
+        "folds": 5,
+        "cv_rmse_mean": 44808.88203125,
+        "cv_rmse_std": 1246.7274740870816,
+        "cv_mae_mean": 28952.38359375,
+        "cv_mae_std": 522.2631753395943,
+        "cv_r2_mean": 0.8495302557945251,
+        "cv_r2_std": 0.007450790393412352,
+        "cv_train_rmse_mean": 22107.6203125,
+        "fit_time_mean": 1.820962619781494,
+        "score_time_mean": 0.03487262725830078
+      },
+      "test": {
+        "mae": 28571.65076661418,
+        "mse": 1925893963.6897721,
+        "rmse": 43885.008416198034,
+        "r2": 0.8530421618698886,
+        "mape": 16.241879139394953
+      },
+      "train_seconds": 10.43,
+      "inference_ms_per_1k": 5.112,
+      "model_size_mb": 1.17,
+      "file": "models/xgboost_tuned.joblib"
+    }
+  },
+  "leaderboard": [
+    {
+      "name": "xgboost_tuned",
+      "label": "XGBoost Regressor (tuned)",
+      "family": "Gradient boosting",
+      "folds": 5,
+      "cv_rmse_mean": 44808.88203125,
+      "cv_rmse_std": 1246.7274740870816,
+      "cv_mae_mean": 28952.38359375,
+      "cv_mae_std": 522.2631753395943,
+      "cv_r2_mean": 0.8495302557945251,
+      "cv_r2_std": 0.007450790393412352,
+      "cv_train_rmse_mean": 22107.6203125,
+      "fit_time_mean": 1.820962619781494,
+      "score_time_mean": 0.03487262725830078,
+      "mae": 28571.65076661418,
+      "mse": 1925893963.6897721,
+      "rmse": 43885.008416198034,
+      "r2": 0.8530421618698886,
+      "mape": 16.241879139394953,
+      "train_seconds": 10.43,
+      "model_size_mb": 1.17
+    },
+    {
+      "name": "xgboost",
+      "label": "XGBoost Regressor",
+      "family": "Gradient boosting",
+      "folds": 5,
+      "cv_rmse_mean": 44952.05625,
+      "cv_rmse_std": 1233.7532218174633,
+      "cv_mae_mean": 29045.84765625,
+      "cv_mae_std": 530.5308385228698,
+      "cv_r2_mean": 0.848572313785553,
+      "cv_r2_std": 0.007333368603374529,
+      "cv_train_rmse_mean": 22394.103125,
+      "fit_time_mean": 3.8286104679107664,
+      "score_time_mean": 0.04223618507385254,
+      "mae": 28515.849263666827,
+      "mse": 1907558014.0745509,
+      "rmse": 43675.59975632333,
+      "r2": 0.8544413102998224,
+      "mape": 16.226408939379766,
+      "train_seconds": 5.08,
+      "model_size_mb": 1.13
+    },
+    {
+      "name": "random_forest",
+      "label": "Random Forest Regressor",
+      "family": "Bagging ensemble",
+      "folds": 5,
+      "cv_rmse_mean": 48954.20689812926,
+      "cv_rmse_std": 1191.7229464519935,
+      "cv_mae_mean": 32089.076517049565,
+      "cv_mae_std": 601.7158142740569,
+      "cv_r2_mean": 0.8204331945412863,
+      "cv_r2_std": 0.007546100755904543,
+      "cv_train_rmse_mean": 23983.721399746853,
+      "fit_time_mean": 4.033618021011352,
+      "score_time_mean": 0.6116622924804688,
+      "mae": 31456.668186406077,
+      "mse": 2342340054.0924516,
+      "rmse": 48397.727778196895,
+      "r2": 0.821264702520017,
+      "mape": 17.852849646134793,
+      "train_seconds": 6.37,
+      "model_size_mb": 34.3
+    },
+    {
+      "name": "random_forest_tuned",
+      "label": "Random Forest Regressor (tuned)",
+      "family": "Bagging ensemble",
+      "folds": 5,
+      "cv_rmse_mean": 49766.572782114694,
+      "cv_rmse_std": 1079.253483474655,
+      "cv_mae_mean": 33316.24688519513,
+      "cv_mae_std": 636.0972099128759,
+      "cv_r2_mean": 0.8144408083954389,
+      "cv_r2_std": 0.006798874522476124,
+      "cv_train_rmse_mean": 32839.083046775966,
+      "fit_time_mean": 1.8689169406890869,
+      "score_time_mean": 0.5949309825897217,
+      "mae": 32881.317803300415,
+      "mse": 2436213517.9474597,
+      "rmse": 49358.013715580775,
+      "r2": 0.814101566041056,
+      "mape": 18.799373099731312,
+      "train_seconds": 9.46,
+      "model_size_mb": 11.7
+    },
+    {
+      "name": "decision_tree",
+      "label": "Decision Tree Regressor",
+      "family": "Tree",
+      "folds": 5,
+      "cv_rmse_mean": 58465.65267194893,
+      "cv_rmse_std": 1776.0436070293376,
+      "cv_mae_mean": 39346.138354655995,
+      "cv_mae_std": 960.2980912309962,
+      "cv_r2_mean": 0.7437505760151705,
+      "cv_r2_std": 0.01481138506720166,
+      "cv_train_rmse_mean": 49304.11494153367,
+      "fit_time_mean": 0.1349946975708008,
+      "score_time_mean": 0.012149810791015625,
+      "mae": 38643.30344970467,
+      "mse": 3403558793.9603024,
+      "rmse": 58340.02737366775,
+      "r2": 0.7402870294318522,
+      "mape": 21.855466286876833,
+      "train_seconds": 1.73,
+      "model_size_mb": 0.03
+    },
+    {
+      "name": "ridge",
+      "label": "Ridge Regression",
+      "family": "Linear (regularised)",
+      "folds": 5,
+      "cv_rmse_mean": 67870.9648234811,
+      "cv_rmse_std": 1253.0281806558828,
+      "cv_mae_mean": 48843.610286022966,
+      "cv_mae_std": 778.7412840570404,
+      "cv_r2_mean": 0.6549357020818762,
+      "cv_r2_std": 0.009462246437125798,
+      "cv_train_rmse_mean": 67574.48160046848,
+      "fit_time_mean": 0.1051170825958252,
+      "score_time_mean": 0.014435672760009765,
+      "mae": 50121.282792379774,
+      "mse": 4844925124.975475,
+      "rmse": 69605.496370441,
+      "r2": 0.6303017010840237,
+      "mape": 29.3590747778453,
+      "train_seconds": 2.22,
+      "model_size_mb": 0.0
+    },
+    {
+      "name": "linear_regression",
+      "label": "Linear Regression (OLS)",
+      "family": "Linear",
+      "folds": 5,
+      "cv_rmse_mean": 67872.89406918344,
+      "cv_rmse_std": 1249.4671154812709,
+      "cv_mae_mean": 48841.72076904385,
+      "cv_mae_std": 777.5329958379288,
+      "cv_r2_mean": 0.6549165067674305,
+      "cv_r2_std": 0.009423104430991182,
+      "cv_train_rmse_mean": 67572.96495494916,
+      "fit_time_mean": 0.10557479858398437,
+      "score_time_mean": 0.013567352294921875,
+      "mae": 50119.22356633609,
+      "mse": 4844702520.855721,
+      "rmse": 69603.89731082392,
+      "r2": 0.6303186871802546,
+      "mape": 29.35727569695734,
+      "train_seconds": 2.91,
+      "model_size_mb": 0.0
+    },
+    {
+      "name": "adaboost",
+      "label": "AdaBoost Regressor",
+      "family": "Boosting ensemble",
+      "folds": 5,
+      "cv_rmse_mean": 70566.75186862475,
+      "cv_rmse_std": 1120.6115755419792,
+      "cv_mae_mean": 55298.62460403497,
+      "cv_mae_std": 731.0456023507544,
+      "cv_r2_mean": 0.6269519218431621,
+      "cv_r2_std": 0.010012352696939428,
+      "cv_train_rmse_mean": 69755.08835926524,
+      "fit_time_mean": 4.968773555755615,
+      "score_time_mean": 0.07632360458374024,
+      "mae": 55521.83511012056,
+      "mse": 5050935019.33979,
+      "rmse": 71069.93048638637,
+      "r2": 0.6145818487557109,
+      "mape": 35.52322956876935,
+      "train_seconds": 10.28,
+      "model_size_mb": 0.06
+    }
+  ],
+  "feature_importance": [
+    {
+      "feature": "total_rooms",
+      "importance": 50220.497395833336,
+      "std": 314.24570555152184
+    },
+    {
+      "feature": "longitude",
+      "importance": 48734.6796875,
+      "std": 1078.2031921939513
+    },
+    {
+      "feature": "latitude",
+      "importance": 47734.3125,
+      "std": 1188.7904652647421
+    },
+    {
+      "feature": "median_income",
+      "importance": 32499.848958333332,
+      "std": 186.60731336575262
+    },
+    {
+      "feature": "population",
+      "importance": 22877.6796875,
+      "std": 611.3243891991817
+    },
+    {
+      "feature": "households",
+      "importance": 20996.100260416668,
+      "std": 193.422386863894
+    },
+    {
+      "feature": "total_bedrooms",
+      "importance": 19255.2421875,
+      "std": 601.0244761310557
+    },
+    {
+      "feature": "ocean_proximity",
+      "importance": 16574.5859375,
+      "std": 412.5307144228218
+    },
+    {
+      "feature": "housing_median_age",
+      "importance": 5949.911458333333,
+      "std": 290.0229511576887
+    }
+  ],
+  "learning_curve": {
+    "train_sizes": [
+      600,
+      1450,
+      2300,
+      3150,
+      4000
+    ],
+    "train_rmse": [
+      686.92,
+      3393.46,
+      6254.3,
+      8706.09,
+      10558.32
+    ],
+    "val_rmse": [
+      58418.65,
+      54831.38,
+      52067.76,
+      50339.2,
+      49223.95
+    ]
+  },
+  "audit": {
+    "n_rows": 20640,
+    "n_cols": 10,
+    "dtypes": {
+      "longitude": "float64",
+      "latitude": "float64",
+      "housing_median_age": "float64",
+      "total_rooms": "float64",
+      "total_bedrooms": "float64",
+      "population": "float64",
+      "households": "float64",
+      "median_income": "float64",
+      "median_house_value": "float64",
+      "ocean_proximity": "str"
+    },
+    "missing": {
+      "total_bedrooms": {
+        "count": 207,
+        "pct": 1.003
+      }
+    },
+    "missing_total": 207,
+    "duplicate_rows": 0,
+    "duplicate_feature_rows": 0,
+    "ocean_proximity_raw": {
+      "<1H OCEAN": 9136,
+      "INLAND": 6551,
+      "NEAR OCEAN": 2658,
+      "NEAR BAY": 2290,
+      "ISLAND": 5
+    },
+    "ocean_proximity_cleaned": {
+      "1H OCEAN": 9136,
+      "INLAND": 6551,
+      "NEAR OCEAN": 2658,
+      "NEAR BAY": 2290,
+      "ISLAND": 5
+    },
+    "rare_categories": [
+      "ISLAND"
+    ],
+    "invalid_records": {
+      "total_rooms_non_positive": 0,
+      "households_non_positive": 0,
+      "total_bedrooms_gt_total_rooms": 0,
+      "households_gt_population": 3
+    },
+    "target_capped_rows": 965,
+    "target_capped_pct": 4.68,
+    "median_income_max": 15.0001,
+    "target": {
+      "name": "median_house_value",
+      "min": 14999.0,
+      "max": 500001.0,
+      "mean": 206855.82,
+      "median": 179700.0
+    },
+    "describe": {
+      "longitude": {
+        "count": 20640.0,
+        "mean": -119.57,
+        "std": 2.004,
+        "min": -124.35,
+        "25%": -121.8,
+        "50%": -118.49,
+        "75%": -118.01,
+        "max": -114.31
+      },
+      "latitude": {
+        "count": 20640.0,
+        "mean": 35.632,
+        "std": 2.136,
+        "min": 32.54,
+        "25%": 33.93,
+        "50%": 34.26,
+        "75%": 37.71,
+        "max": 41.95
+      },
+      "housing_median_age": {
+        "count": 20640.0,
+        "mean": 28.639,
+        "std": 12.586,
+        "min": 1.0,
+        "25%": 18.0,
+        "50%": 29.0,
+        "75%": 37.0,
+        "max": 52.0
+      },
+      "total_rooms": {
+        "count": 20640.0,
+        "mean": 2635.763,
+        "std": 2181.615,
+        "min": 2.0,
+        "25%": 1447.75,
+        "50%": 2127.0,
+        "75%": 3148.0,
+        "max": 39320.0
+      },
+      "total_bedrooms": {
+        "count": 20433.0,
+        "mean": 537.871,
+        "std": 421.385,
+        "min": 1.0,
+        "25%": 296.0,
+        "50%": 435.0,
+        "75%": 647.0,
+        "max": 6445.0
+      },
+      "population": {
+        "count": 20640.0,
+        "mean": 1425.477,
+        "std": 1132.462,
+        "min": 3.0,
+        "25%": 787.0,
+        "50%": 1166.0,
+        "75%": 1725.0,
+        "max": 35682.0
+      },
+      "households": {
+        "count": 20640.0,
+        "mean": 499.54,
+        "std": 382.33,
+        "min": 1.0,
+        "25%": 280.0,
+        "50%": 409.0,
+        "75%": 605.0,
+        "max": 6082.0
+      },
+      "median_income": {
+        "count": 20640.0,
+        "mean": 3.871,
+        "std": 1.9,
+        "min": 0.5,
+        "25%": 2.563,
+        "50%": 3.535,
+        "75%": 4.743,
+        "max": 15.0
+      },
+      "median_house_value": {
+        "count": 20640.0,
+        "mean": 206855.817,
+        "std": 115395.616,
+        "min": 14999.0,
+        "25%": 119600.0,
+        "50%": 179700.0,
+        "75%": 264725.0,
+        "max": 500001.0
+      }
+    }
+  },
+  "drift_reference": {
+    "numeric": {
+      "longitude": {
+        "mean": -119.58164044687642,
+        "std": 2.005554471137749,
+        "q05": -122.47,
+        "q50": -118.51,
+        "q95": -117.08
+      },
+      "latitude": {
+        "mean": 35.64320907432741,
+        "std": 2.1367993919949564,
+        "q05": 32.83,
+        "q50": 34.265,
+        "q95": 38.96
+      },
+      "housing_median_age": {
+        "mean": 28.583048335613316,
+        "std": 12.608317668619508,
+        "q05": 8.0,
+        "q50": 29.0,
+        "q95": 52.0
+      },
+      "total_rooms": {
+        "mean": 2638.2777587779296,
+        "std": 2174.6045275259016,
+        "q05": 624.1500000000001,
+        "q50": 2131.0,
+        "q95": 6224.8499999999985
+      },
+      "total_bedrooms": {
+        "mean": 538.0516985864114,
+        "std": 418.3889190517914,
+        "q05": 136.0,
+        "q50": 437.0,
+        "q95": 1278.8499999999985
+      },
+      "population": {
+        "mean": 1426.233527131783,
+        "std": 1134.3933727466522,
+        "q05": 347.1500000000001,
+        "q50": 1168.0,
+        "q95": 3280.8499999999985
+      },
+      "households": {
+        "mean": 499.7733128134975,
+        "std": 380.74380139377325,
+        "q05": 124.15000000000009,
+        "q50": 410.5,
+        "q95": 1162.0
+      },
+      "median_income": {
+        "mean": 3.874514449384405,
+        "std": 1.8954671349905794,
+        "q05": 1.595445,
+        "q50": 3.5408999999999997,
+        "q95": 7.29854
+      }
+    },
+    "categorical": {
+      "ocean_proximity": {
+        "1H OCEAN": 7767,
+        "INLAND": 5582,
+        "NEAR OCEAN": 2224,
+        "NEAR BAY": 1966,
+        "ISLAND": 5
+      }
+    }
+  },
+  "environment": {
+    "python": "3.13.5",
+    "scikit_learn": "1.10.0",
+    "xgboost": "3.5.0",
+    "pandas": "3.1.2",
+    "numpy": "2.5.5"
+  },
+  "limitations": [
+    "Target values are capped at 500,001 USD in the source data; the model cannot exceed the cap reliably.",
+    "Prices are district medians from the 1990 US census, not current market prices.",
+    "Median income is the dominant signal; without it predictions are much weaker.",
+    "Rare category 'ISLAND' has only 5 training districts, so its effect is poorly estimated."
+  ]
+}

@@ -1,0 +1,436 @@
+{
+  "generated_at": "2026-12-21T21:31:24+00:00",
+  "protocol": "Same random development sample (n=8,000) from the training split; KFold(shuffle=True, seed=42); metric = RMSE (USD); one factor changed per experiment; test set untouched. E01 injects 10% MCAR missingness into total_bedrooms because the project split places all naturally missing rows in the held-out test set.",
+  "E01": {
+    "id": "E01",
+    "title": "Missing-value treatment",
+    "question": "With 10% of total_bedrooms values missing, do imputation strategies beat XGBoost's native NaN handling and dropping rows?",
+    "model": "XGBoostRegressor",
+    "factor": "Missing-value strategy (10% MCAR in total_bedrooms)",
+    "results": [
+      {
+        "strategy": "Untreated (native NaN handling)",
+        "rows": 8000,
+        "missing_cells": 839,
+        "cv_folds": 3,
+        "rmse_mean": 48061.54,
+        "rmse_std": 909.88,
+        "r2_mean": 0.8253,
+        "fit_seconds_mean": 2.768,
+        "elapsed_seconds": 5.0
+      },
+      {
+        "strategy": "Median imputation",
+        "rows": 8000,
+        "missing_cells": 839,
+        "cv_folds": 3,
+        "rmse_mean": 48119.41,
+        "rmse_std": 845.18,
+        "r2_mean": 0.8249,
+        "fit_seconds_mean": 1.174,
+        "elapsed_seconds": 2.8
+      },
+      {
+        "strategy": "Mean imputation",
+        "rows": 8000,
+        "missing_cells": 839,
+        "cv_folds": 3,
+        "rmse_mean": 48006.65,
+        "rmse_std": 623.06,
+        "r2_mean": 0.8258,
+        "fit_seconds_mean": 1.216,
+        "elapsed_seconds": 2.8
+      },
+      {
+        "strategy": "Constant (0) imputation",
+        "rows": 8000,
+        "missing_cells": 839,
+        "cv_folds": 3,
+        "rmse_mean": 48128.67,
+        "rmse_std": 771.75,
+        "r2_mean": 0.8249,
+        "fit_seconds_mean": 1.184,
+        "elapsed_seconds": 2.9
+      },
+      {
+        "strategy": "Drop rows with missing values",
+        "rows": 7161,
+        "missing_cells": 0,
+        "cv_folds": 3,
+        "rmse_mean": 48996.79,
+        "rmse_std": 1053.83,
+        "r2_mean": 0.8187,
+        "fit_seconds_mean": 0.904,
+        "elapsed_seconds": 0.9
+      }
+    ]
+  },
+  "E02": {
+    "id": "E02",
+    "title": "Outlier treatment",
+    "question": "Is winsorising extreme districts better than keeping them?",
+    "model": "XGBoostRegressor",
+    "factor": "Outlier handling",
+    "results": [
+      {
+        "strategy": "Retain valid extreme districts",
+        "rows": 8000,
+        "cv_folds": 3,
+        "rmse_mean": 47888.2,
+        "rmse_std": 858.85,
+        "r2_mean": 0.8266,
+        "fit_seconds_mean": 0.971,
+        "elapsed_seconds": 1.0
+      },
+      {
+        "strategy": "IQR capping (1.5 x IQR)",
+        "rows": 8000,
+        "cv_folds": 3,
+        "rmse_mean": 48172.45,
+        "rmse_std": 815.16,
+        "r2_mean": 0.8245,
+        "fit_seconds_mean": 0.963,
+        "elapsed_seconds": 1.0
+      },
+      {
+        "strategy": "Z-score capping (|z| > 3)",
+        "rows": 8000,
+        "cv_folds": 3,
+        "rmse_mean": 48293.35,
+        "rmse_std": 769.45,
+        "r2_mean": 0.8237,
+        "fit_seconds_mean": 1.089,
+        "elapsed_seconds": 1.2
+      }
+    ]
+  },
+  "E03": {
+    "id": "E03",
+    "title": "Feature scaling",
+    "question": "How much does scaling matter for ordinary and regularised least squares?",
+    "model": "LinearRegression / Ridge",
+    "factor": "Scaler choice",
+    "results": [
+      {
+        "model": "LinearRegression",
+        "scaling": "No scaling",
+        "cv_folds": 5,
+        "rmse_mean": 79145.61,
+        "rmse_std": 24807.58,
+        "r2_mean": 0.4882,
+        "fit_seconds_mean": 0.024,
+        "elapsed_seconds": 0.1
+      },
+      {
+        "model": "LinearRegression",
+        "scaling": "StandardScaler",
+        "cv_folds": 5,
+        "rmse_mean": 79145.61,
+        "rmse_std": 24807.58,
+        "r2_mean": 0.4882,
+        "fit_seconds_mean": 0.027,
+        "elapsed_seconds": 0.1
+      },
+      {
+        "model": "LinearRegression",
+        "scaling": "MinMaxScaler",
+        "cv_folds": 5,
+        "rmse_mean": 79145.61,
+        "rmse_std": 24807.58,
+        "r2_mean": 0.4882,
+        "fit_seconds_mean": 0.023,
+        "elapsed_seconds": 0.1
+      },
+      {
+        "model": "Ridge(alpha=1)",
+        "scaling": "No scaling",
+        "cv_folds": 5,
+        "rmse_mean": 79091.87,
+        "rmse_std": 24719.37,
+        "r2_mean": 0.4892,
+        "fit_seconds_mean": 0.026,
+        "elapsed_seconds": 0.1
+      },
+      {
+        "model": "Ridge(alpha=1)",
+        "scaling": "StandardScaler",
+        "cv_folds": 5,
+        "rmse_mean": 79178.25,
+        "rmse_std": 24914.31,
+        "r2_mean": 0.4875,
+        "fit_seconds_mean": 0.024,
+        "elapsed_seconds": 0.1
+      },
+      {
+        "model": "Ridge(alpha=1)",
+        "scaling": "MinMaxScaler",
+        "cv_folds": 5,
+        "rmse_mean": 79890.15,
+        "rmse_std": 25466.39,
+        "r2_mean": 0.4772,
+        "fit_seconds_mean": 0.025,
+        "elapsed_seconds": 0.1
+      }
+    ]
+  },
+  "E04": {
+    "id": "E04",
+    "title": "Feature engineering / selection",
+    "question": "Do the engineered ratio features and selected subset improve on raw features?",
+    "model": "XGBoostRegressor",
+    "factor": "Feature representation",
+    "results": [
+      {
+        "feature_set": "Original 9 raw features",
+        "n_features": 9,
+        "rows": 8000,
+        "cv_folds": 3,
+        "rmse_mean": 48420.78,
+        "rmse_std": 852.5,
+        "r2_mean": 0.8227,
+        "fit_seconds_mean": 0.801,
+        "elapsed_seconds": 0.9
+      },
+      {
+        "feature_set": "+ engineered ratios",
+        "n_features": 12,
+        "rows": 8000,
+        "cv_folds": 3,
+        "rmse_mean": 47888.2,
+        "rmse_std": 858.85,
+        "r2_mean": 0.8266,
+        "fit_seconds_mean": 1.042,
+        "elapsed_seconds": 1.1
+      },
+      {
+        "feature_set": "Selected subset (8 features)",
+        "n_features": 8,
+        "rows": 8000,
+        "cv_folds": 3,
+        "rmse_mean": 48569.73,
+        "rmse_std": 945.11,
+        "r2_mean": 0.8217,
+        "fit_seconds_mean": 0.675,
+        "elapsed_seconds": 0.7
+      }
+    ]
+  },
+  "E05": {
+    "id": "E05",
+    "title": "Dimensionality reduction (PCA)",
+    "question": "Does PCA help or hurt accuracy and training time?",
+    "model": "LinearRegression / XGBoostRegressor",
+    "factor": "PCA setting",
+    "results": [
+      {
+        "model": "LinearRegression",
+        "pca": "No PCA",
+        "n_components": null,
+        "cv_folds": 3,
+        "rmse_mean": 77408.24,
+        "rmse_std": 15730.59,
+        "r2_mean": 0.5286,
+        "fit_seconds_mean": 0.017,
+        "elapsed_seconds": 0.0
+      },
+      {
+        "model": "LinearRegression",
+        "pca": "PCA (95% variance)",
+        "n_components": 0.95,
+        "cv_folds": 3,
+        "rmse_mean": 101441.65,
+        "rmse_std": 44835.79,
+        "r2_mean": 0.0709,
+        "fit_seconds_mean": 0.018,
+        "elapsed_seconds": 0.0
+      },
+      {
+        "model": "LinearRegression",
+        "pca": "PCA (8 components)",
+        "n_components": 8,
+        "cv_folds": 3,
+        "rmse_mean": 101441.65,
+        "rmse_std": 44835.79,
+        "r2_mean": 0.0709,
+        "fit_seconds_mean": 0.023,
+        "elapsed_seconds": 0.1
+      },
+      {
+        "model": "XGBoostRegressor",
+        "pca": "No PCA",
+        "n_components": null,
+        "cv_folds": 3,
+        "rmse_mean": 47888.2,
+        "rmse_std": 858.85,
+        "r2_mean": 0.8266,
+        "fit_seconds_mean": 1.013,
+        "elapsed_seconds": 1.1
+      },
+      {
+        "model": "XGBoostRegressor",
+        "pca": "PCA (95% variance)",
+        "n_components": 0.95,
+        "cv_folds": 3,
+        "rmse_mean": 58559.65,
+        "rmse_std": 1053.56,
+        "r2_mean": 0.7408,
+        "fit_seconds_mean": 0.764,
+        "elapsed_seconds": 0.8
+      },
+      {
+        "model": "XGBoostRegressor",
+        "pca": "PCA (8 components)",
+        "n_components": 8,
+        "cv_folds": 3,
+        "rmse_mean": 58559.65,
+        "rmse_std": 1053.56,
+        "r2_mean": 0.7408,
+        "fit_seconds_mean": 0.743,
+        "elapsed_seconds": 0.8
+      }
+    ]
+  },
+  "E06": {
+    "id": "E06",
+    "title": "Hyper-parameter tuning",
+    "question": "What does RandomizedSearchCV tuning buy over sensible defaults?",
+    "model": "Random Forest / XGBoost",
+    "factor": "Hyper-parameters",
+    "results": [
+      {
+        "model": "Random Forest Regressor",
+        "setting": "Default",
+        "cv_rmse_mean": 48954.21,
+        "cv_rmse_std": 1191.72,
+        "test_rmse": 48397.73,
+        "test_r2": 0.8213,
+        "train_seconds": 6.85
+      },
+      {
+        "model": "Random Forest Regressor (tuned)",
+        "setting": "Tuned",
+        "cv_rmse_mean": 49766.57,
+        "cv_rmse_std": 1079.25,
+        "test_rmse": 49358.01,
+        "test_r2": 0.8141,
+        "train_seconds": 10.36
+      },
+      {
+        "model": "XGBoost Regressor",
+        "setting": "Default",
+        "cv_rmse_mean": 44952.06,
+        "cv_rmse_std": 1233.75,
+        "test_rmse": 43675.6,
+        "test_r2": 0.8544,
+        "train_seconds": 6.12
+      },
+      {
+        "model": "XGBoost Regressor (tuned)",
+        "setting": "Tuned",
+        "cv_rmse_mean": 44808.88,
+        "cv_rmse_std": 1246.73,
+        "test_rmse": 43885.01,
+        "test_r2": 0.853,
+        "train_seconds": 30.61
+      }
+    ],
+    "note": "CV RMSE is 5-fold CV on the training split; test RMSE is the held-out test set."
+  },
+  "E07": {
+    "id": "E07",
+    "title": "Ensemble comparison (Decision Tree vs AdaBoost)",
+    "question": "Does boosting a shallow tree beat a single tree, and how do its knobs behave?",
+    "model": "DecisionTreeRegressor / AdaBoostRegressor",
+    "factor": "Ensemble size and learning rate",
+    "results": [
+      {
+        "config": "Single DecisionTree (max_depth=3)",
+        "n_estimators": 1,
+        "learning_rate": null,
+        "cv_folds": 3,
+        "rmse_mean": 76183.91,
+        "rmse_std": 1334.17,
+        "r2_mean": 0.5613,
+        "fit_seconds_mean": 0.026,
+        "elapsed_seconds": 0.1
+      },
+      {
+        "config": "AdaBoost n_estimators=10",
+        "n_estimators": 10,
+        "learning_rate": 0.05,
+        "cv_folds": 3,
+        "rmse_mean": 72098.51,
+        "rmse_std": 3333.34,
+        "r2_mean": 0.6065,
+        "fit_seconds_mean": 0.139,
+        "elapsed_seconds": 0.2
+      },
+      {
+        "config": "AdaBoost n_estimators=50",
+        "n_estimators": 50,
+        "learning_rate": 0.05,
+        "cv_folds": 3,
+        "rmse_mean": 70246.5,
+        "rmse_std": 1714.96,
+        "r2_mean": 0.6269,
+        "fit_seconds_mean": 0.583,
+        "elapsed_seconds": 0.7
+      },
+      {
+        "config": "AdaBoost n_estimators=100",
+        "n_estimators": 100,
+        "learning_rate": 0.05,
+        "cv_folds": 3,
+        "rmse_mean": 69601.24,
+        "rmse_std": 885.71,
+        "r2_mean": 0.6339,
+        "fit_seconds_mean": 1.121,
+        "elapsed_seconds": 1.2
+      },
+      {
+        "config": "AdaBoost n_estimators=200",
+        "n_estimators": 200,
+        "learning_rate": 0.05,
+        "cv_folds": 3,
+        "rmse_mean": 70332.08,
+        "rmse_std": 347.89,
+        "r2_mean": 0.6262,
+        "fit_seconds_mean": 2.234,
+        "elapsed_seconds": 2.3
+      },
+      {
+        "config": "AdaBoost learning_rate=0.01",
+        "n_estimators": 100,
+        "learning_rate": 0.01,
+        "cv_folds": 3,
+        "rmse_mean": 71484.1,
+        "rmse_std": 2907.89,
+        "r2_mean": 0.6133,
+        "fit_seconds_mean": 1.119,
+        "elapsed_seconds": 1.2
+      },
+      {
+        "config": "AdaBoost learning_rate=0.1",
+        "n_estimators": 100,
+        "learning_rate": 0.1,
+        "cv_folds": 3,
+        "rmse_mean": 70436.48,
+        "rmse_std": 267.36,
+        "r2_mean": 0.6251,
+        "fit_seconds_mean": 1.077,
+        "elapsed_seconds": 1.1
+      },
+      {
+        "config": "AdaBoost learning_rate=0.5",
+        "n_estimators": 100,
+        "learning_rate": 0.5,
+        "cv_folds": 3,
+        "rmse_mean": 80613.0,
+        "rmse_std": 6170.57,
+        "r2_mean": 0.506,
+        "fit_seconds_mean": 0.662,
+        "elapsed_seconds": 0.9
+      }
+    ]
+  }
+}

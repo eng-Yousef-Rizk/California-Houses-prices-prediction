@@ -1,0 +1,163 @@
+{% extends 'base.html' %}
+
+{% block title %}About &amp; API &middot; House Price Regression{% endblock %}
+
+{% block body %}
+<h1 class="h2 section-title mb-1">About the project</h1>
+<p class="section-sub">A reproducible, end-to-end house price regression system for California districts.</p>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header">What this system does</div>
+            <div class="card-body">
+                <p>
+                    The project predicts the <strong>median house value</strong> of a California district from nine
+                    census features. It follows the full machine-learning lifecycle: data audit and cleaning,
+                    exploratory analysis, a leak-free preprocessing pipeline, comparison and tuning of five regression
+                    families, controlled experiments, and a web application with a REST API that loads the saved
+                    artifacts without retraining.
+                </p>
+                <p class="mb-2"><strong>Scope:</strong> supervised regression only (by project choice). No
+                    classification or clustering models are included.</p>
+                <h6 class="fw-bold mt-3">Technology</h6>
+                <div class="d-flex flex-wrap gap-2">
+                    {% for t in ['Python', 'Flask', 'scikit-learn', 'XGBoost', 'pandas', 'NumPy', 'Matplotlib',
+                                 'Plotly', 'SHAP', 'joblib', 'pytest'] %}
+                    <span class="badge badge-soft">{{ t }}</span>
+                    {% endfor %}
+                </div>
+                <h6 class="fw-bold mt-3">Limitations</h6>
+                <ul class="small mb-0">
+                    {% for item in metadata.limitations %}
+                    <li class="mb-1">{{ item }}</li>
+                    {% else %}
+                    <li>Limitations are recorded in <code>artifacts/metadata.json</code> after training.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header">Run it yourself</div>
+            <div class="card-body">
+                <pre class="code-block mb-3"><code># 1. create the environment
+python -m venv .venv
+.venv\Scripts\activate        # Windows
+source .venv/bin/activate     # macOS / Linux
+
+# 2. install dependencies
+pip install -r requirements.txt
+
+# 3. generate artifacts (already included in the repo)
+python -m src.train
+python -m src.eda
+python -m src.experiments
+python -m src.explain
+
+# 4. launch the web app
+python run.py                 # http://127.0.0.1:5000</code></pre>
+                <p class="small text-muted-soft mb-0">
+                    A pretrained copy of every artifact is shipped in <code>artifacts/</code>; steps 3 are only needed to
+                    reproduce them. Full instructions are in <code>README.md</code>.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-header">REST API reference</div>
+    <div class="card-body">
+        <p class="small text-muted-soft">
+            Base URL: <code>{{ request.host_url }}api</code>. Errors are JSON:
+            <code>{"error": "...", "details": {...}}</code>, with HTTP 400 (validation), 404 (unknown model/path),
+            413 (file too large) or 503 (artifacts not trained yet).
+        </p>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle">
+                <thead>
+                    <tr><th>Method</th><th>Endpoint</th><th>Description</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td><span class="badge text-bg-success">GET</span></td><td><code>/api/health</code></td>
+                        <td>Service status, available models, library versions.</td></tr>
+                    <tr><td><span class="badge text-bg-success">GET</span></td><td><code>/api/models</code></td>
+                        <td>Leaderboard with cross-validation and test metrics.</td></tr>
+                    <tr><td><span class="badge text-bg-success">GET</span></td><td><code>/api/models/&lt;name&gt;</code></td>
+                        <td>Full metrics, parameters, timings and file size of one model.</td></tr>
+                    <tr><td><span class="badge text-bg-primary">POST</span></td><td><code>/api/predict</code></td>
+                        <td>Single-record JSON prediction; optional <code>"explain": true</code> for a SHAP breakdown.</td></tr>
+                    <tr><td><span class="badge text-bg-primary">POST</span></td><td><code>/api/predict/batch</code></td>
+                        <td>CSV upload (<code>multipart/form-data</code>, field <code>file</code>); returns summary,
+                            warnings, drift report and a download URL.</td></tr>
+                    <tr><td><span class="badge text-bg-success">GET</span></td><td><code>/api/dataset/summary</code></td>
+                        <td>Dataset statistics and the data-quality audit.</td></tr>
+                    <tr><td><span class="badge text-bg-success">GET</span></td><td><code>/api/experiments</code></td>
+                        <td>Controlled experiment results E01&ndash;E07.</td></tr>
+                    <tr><td><span class="badge text-bg-success">GET</span></td><td><code>/api/shap</code></td>
+                        <td>Global SHAP feature effects of the selected model.</td></tr>
+                    <tr><td><span class="badge text-bg-success">GET</span></td><td><code>/api/eda</code></td>
+                        <td>EDA questions, answers and generated figure names.</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h6 class="fw-bold mt-3">Example: single prediction</h6>
+        <pre class="code-block mb-3"><code>curl -X POST {{ request.host_url }}api/predict \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "xgboost",
+    "features": {
+      "longitude": -122.25, "latitude": 37.85, "housing_median_age": 29,
+      "total_rooms": 2127, "total_bedrooms": 435, "population": 1166,
+      "households": 409, "median_income": 3.53, "ocean_proximity": "NEAR BAY"
+    },
+    "explain": true
+  }'</code></pre>
+
+        <h6 class="fw-bold">Example: batch prediction</h6>
+        <pre class="code-block mb-3"><code>curl -X POST {{ request.host_url }}api/predict/batch \
+  -F "file=@sample_inputs/batch_input.csv" -F "model=xgboost"</code></pre>
+
+        <h6 class="fw-bold">Example: validation error</h6>
+        <pre class="code-block mb-0"><code>{
+  "error": "Validation failed.",
+  "details": {
+    "messages": ["'median_income' must be between 0 and 20 (received 150)."]
+  }
+}</code></pre>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">Project layout</div>
+    <div class="card-body">
+        <pre class="code-block mb-0"><code>Regression_Project/
+├── config.py              central paths, ranges, seeds
+├── run.py                 local launch (Flask dev server / waitress)
+├── src/
+│   ├── data.py            loading, cleaning, audit
+│   ├── features.py        engineering + preprocessing pipeline
+│   ├── models.py          model zoo, search spaces
+│   ├── train.py           CV, tuning, final fit, artifacts
+│   ├── evaluate.py        metrics, diagnostic plots
+│   ├── experiments.py     E01-E07 controlled experiments
+│   ├── eda.py             12 questions, 8 chart types, insights
+│   ├── explain.py         SHAP global + per-prediction
+│   ├── inference.py       validation, prediction, drift
+│   ├── robustness.py      robustness stress checks
+│   └── registry.py        metadata + model loading cache
+├── app/                   Flask pages, JSON API, templates, static
+├── artifacts/             saved models, figures, metadata, batch results
+├── reports/               EDA, experiments, comparison, robustness
+├── notebooks/             executed EDA &amp; modeling walkthrough
+├── sample_inputs/         example CSVs (clean, reordered, messy, invalid)
+├── tests/                 pytest suite (76 tests)
+├── Dockerfile / Procfile  container + WSGI deployment
+├── requirements.txt       pinned dependencies
+└── README.md</code></pre>
+    </div>
+</div>
+{% endblock %}

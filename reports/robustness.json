@@ -1,0 +1,87 @@
+{
+  "model": "xgboost_tuned",
+  "n_rows": 500,
+  "generated_at": "2026-12-21T21:50:44+00:00",
+  "passed": 9,
+  "total": 9,
+  "checks": [
+    {
+      "check": "row_order_invariance",
+      "passed": true,
+      "detail": "max abs diff = 0.00e+00 USD",
+      "metrics": {
+        "max_abs_diff": 0.0
+      }
+    },
+    {
+      "check": "column_order_and_extra_columns",
+      "passed": true,
+      "detail": "max abs diff = 0.00e+00 USD",
+      "metrics": {
+        "max_abs_diff": 0.0
+      }
+    },
+    {
+      "check": "categorical_spelling_variants",
+      "passed": true,
+      "detail": "max abs diff = 0.00e+00 USD after whitespace/case/<1H normalisation",
+      "metrics": {
+        "max_abs_diff": 0.0
+      }
+    },
+    {
+      "check": "unknown_category",
+      "passed": true,
+      "detail": "all 500 predictions finite; mean shift 15,411 USD",
+      "metrics": {
+        "mean_shift_usd": 15411.1902734375,
+        "max_abs_shift_usd": 149488.9375
+      }
+    },
+    {
+      "check": "missing_numeric_values",
+      "passed": true,
+      "detail": "5% of each numeric column set to NaN; all predictions finite, mean abs change 4,656 USD",
+      "metrics": {
+        "mean_abs_change_usd": 4656.347359375
+      }
+    },
+    {
+      "check": "non_numeric_values",
+      "passed": true,
+      "detail": "every 10th total_rooms set to 'many'; all predictions finite (mean abs change 1,346 USD)",
+      "metrics": {
+        "mean_abs_change_usd": 1346.1613359375
+      }
+    },
+    {
+      "check": "single_vs_batch_consistency",
+      "passed": true,
+      "detail": "max abs diff = 0.00e+00 USD",
+      "metrics": {
+        "max_abs_diff": 0.0
+      }
+    },
+    {
+      "check": "income_sensitivity_direction",
+      "passed": true,
+      "detail": "+25% median_income raises or keeps the prediction for 92.6% of rows (mean change 22,221 USD); tree models are piecewise constant, so the remaining 7.4% move down slightly via interactions",
+      "metrics": {
+        "share_not_decreased": 0.926,
+        "mean_change_usd": 22220.7584921875,
+        "threshold": 0.9
+      }
+    },
+    {
+      "check": "extreme_valid_records",
+      "passed": true,
+      "detail": "predictions = [334497, 118289] USD",
+      "metrics": {
+        "predictions": [
+          334496.6875,
+          118288.765625
+        ]
+      }
+    }
+  ]
+}

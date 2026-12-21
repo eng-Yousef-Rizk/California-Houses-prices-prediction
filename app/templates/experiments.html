@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+
+{% block title %}Experiments &middot; House Price Regression{% endblock %}
+
+{% block head %}
+<style>
+    .exp-table td, .exp-table th { font-size: 0.84rem; }
+</style>
+{% endblock %}
+
+{% macro fmt(value) -%}
+{%- if value is number -%}
+{%- if value is integer -%}{{ '{:,}'.format(value) }}
+{%- elif value == 0 -%}0
+{%- elif value|abs < 1 -%}{{ '{:.4f}'.format(value) }}
+{%- else -%}{{ '{:,.2f}'.format(value) }}
+{%- endif -%}
+{%- else -%}{{ value if value is not none else '—' }}
+{%- endif -%}
+{%- endmacro %}
+
+{% block body %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+    <div>
+        <h1 class="h2 section-title mb-1">Controlled experiments</h1>
+        <p class="section-sub mb-0">
+            One factor changes at a time on the same development sample, with the same folds and the same metric
+            (RMSE, USD). The test set is never used here.
+        </p>
+    </div>
+    <a class="btn btn-outline-primary btn-sm" href="{{ url_for('main.api_experiments') }}" target="_blank">JSON results</a>
+</div>
+
+{% if experiments and experiments.protocol %}
+<div class="alert alert-light border small mb-4">
+    <strong>Protocol:</strong> {{ experiments.protocol }}<br>
+    <strong>Generated:</strong> {{ experiments.generated_at }}
+</div>
+{% endif %}
+
+{% set order = ['E01', 'E02', 'E03', 'E04', 'E05', 'E06', 'E07'] %}
+{% if experiments and experiments.get('E01') %}
+{% for key in order %}
+{% set exp = experiments.get(key) %}
+{% if exp %}
+<div class="card mb-4">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span>{{ exp.id }} &mdash; {{ exp.title }}</span>
+        <span class="d-flex flex-wrap gap-2">
+            <span class="badge badge-soft">{{ exp.model }}</span>
+            <span class="badge text-bg-secondary">Factor: {{ exp.factor }}</span>
+        </span>
+    </div>
+    <div class="card-body">
+        <p class="mb-2"><strong>Question:</strong> {{ exp.question }}</p>
+        {% if exp.note %}<p class="small text-muted-soft">{{ exp.note }}</p>{% endif %}
+
+        {% if exp.results %}
+        <div class="table-responsive">
+            <table class="table table-sm table-striped align-middle exp-table mb-3">
+                <thead>
+                    <tr>
+                        {% for col in exp.results[0].keys() %}
+                        <th class="{{ 'text-end' if exp.results[0][col] is number else '' }}">{{ col | replace('_', ' ') | title }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in exp.results %}
+                    <tr>
+                        {% for col, value in row.items() %}
+                        <td class="{{ 'text-end text-nowrap' if value is number else '' }}">{{ fmt(value) }}</td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="text-muted-soft small">No results recorded for this experiment.</p>
+        {% endif %}
+
+        {% if figure_map.get(key) %}
+        <div class="row g-3">
+            {% for fig in figure_map.get(key) %}
+            <div class="col-lg-6 figure-card">
+                <img src="{{ url_for('main.media', filename=fig) }}" alt="{{ exp.title }}" loading="lazy">
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+{% endfor %}
+{% else %}
+<div class="alert alert-warning-soft">
+    Experiments have not been generated yet. Run <code>python -m src.experiments</code>.
+</div>
+{% endif %}
+{% endblock %}

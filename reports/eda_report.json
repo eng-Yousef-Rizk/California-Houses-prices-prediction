@@ -1,0 +1,191 @@
+{
+  "generated_at": "2026-12-21T21:32:47+00:00",
+  "dataset": "California housing districts (1990 US census)",
+  "n_rows": 20640,
+  "n_questions": 12,
+  "chart_types_covered": [
+    "area",
+    "bar",
+    "box",
+    "bubble",
+    "histogram",
+    "line",
+    "pie",
+    "scatter"
+  ],
+  "questions": [
+    {
+      "id": "Q1",
+      "question": "How is the median house value distributed, and is it capped?",
+      "chart_types": [
+        "histogram"
+      ],
+      "figures": [
+        "figures/01_target_histogram.png"
+      ],
+      "answer": "Right-skewed, mean $206,856 and median $179,700; 965 districts (4.7%) sit at the artificial cap of $500,001. A model should not be trusted to predict above the cap."
+    },
+    {
+      "id": "Q2",
+      "question": "How strongly does median income drive house value?",
+      "chart_types": [
+        "scatter"
+      ],
+      "figures": [
+        "figures/02_income_vs_value.png"
+      ],
+      "answer": "Pearson r = 0.688, by far the strongest numeric signal; each extra income unit is associated with about $41,794 more median value, and the cloud flattens at the cap."
+    },
+    {
+      "id": "Q3",
+      "question": "Which ocean-proximity category has the highest median house value?",
+      "chart_types": [
+        "bar"
+      ],
+      "figures": [
+        "figures/03_ocean_proximity_bar.png"
+      ],
+      "answer": "'ISLAND' is highest at $414,700, while INLAND is lowest at $108,500; NEAR BAY is 2.2x INLAND. Categorical location is a strong predictor."
+    },
+    {
+      "id": "Q4",
+      "question": "How are districts distributed across ocean-proximity categories?",
+      "chart_types": [
+        "pie"
+      ],
+      "figures": [
+        "figures/04_ocean_proximity_pie.png"
+      ],
+      "answer": "1H OCEAN (44.3%) and INLAND (31.7%) dominate; ISLAND has only 5 districts, so its price estimate is unreliable and the encoder must tolerate rare categories."
+    },
+    {
+      "id": "Q5",
+      "question": "Where in California are the expensive districts located?",
+      "chart_types": [
+        "bubble"
+      ],
+      "figures": [
+        "figures/05_geographic_bubble.png"
+      ],
+      "answer": "High values cluster on the coast (Bay Area and Los Angeles/San Diego); among districts above $300k only 5.4% are INLAND. Longitude/latitude carry strong spatial signal, so they are kept as features."
+    },
+    {
+      "id": "Q6",
+      "question": "How does median house value change with latitude?",
+      "chart_types": [
+        "line"
+      ],
+      "figures": [
+        "figures/06_latitude_line.png"
+      ],
+      "answer": "Prices rise from the south towards the Bay Area band [37, 38) ($238,600) and fall again further north, a clear non-linear spatial pattern."
+    },
+    {
+      "id": "Q7",
+      "question": "How does house value grow across income deciles?",
+      "chart_types": [
+        "area"
+      ],
+      "figures": [
+        "figures/07_income_decile_area.png"
+      ],
+      "answer": "Median value rises from $90,600 in the lowest income decile to $389,200 in the highest (4.3x). The relationship is monotonic and slightly concave."
+    },
+    {
+      "id": "Q8",
+      "question": "Does housing median age affect house value?",
+      "chart_types": [
+        "box"
+      ],
+      "figures": [
+        "figures/08_age_boxplot.png"
+      ],
+      "answer": "Weak effect: medians range only between $166,100 and $197,500 across age groups, so age is a minor driver compared with income and location."
+    },
+    {
+      "id": "Q9",
+      "question": "Which numeric features are skewed and contain extreme districts?",
+      "chart_types": [
+        "box"
+      ],
+      "figures": [
+        "figures/09_outliers_boxplot.png"
+      ],
+      "answer": "Count features are strongly right-skewed (skewness: total_rooms=4.15, total_bedrooms=3.46, population=4.94, households=3.41, median_income=1.65). These are valid large districts, not data errors, so they are kept and tree models handle them; ratio features reduce the skew."
+    },
+    {
+      "id": "Q10",
+      "question": "Which numeric features correlate most with median house value?",
+      "chart_types": [
+        "bar"
+      ],
+      "figures": [
+        "figures/10_feature_correlation_bar.png"
+      ],
+      "answer": "median_income is the strongest positive correlate (r = 0.69); total_bedrooms, total_rooms and households are moderately positive, while longitude/latitude are negatively correlated \u2014 location matters."
+    },
+    {
+      "id": "Q11",
+      "question": "How do the numeric features relate to each other (redundancy check)?",
+      "chart_types": [
+        "bar"
+      ],
+      "figures": [
+        "figures/11_correlation_heatmap.png"
+      ],
+      "answer": "total_rooms, total_bedrooms, households and population are strongly inter-correlated (e.g. rooms~bedrooms r = 0.93), which is why ratio features and regularised/tree models help; no pair is perfectly collinear."
+    },
+    {
+      "id": "Q12",
+      "question": "Does crowding (rooms per household) matter, and how does preprocessing change the data?",
+      "chart_types": [
+        "scatter",
+        "histogram"
+      ],
+      "figures": [
+        "figures/12_rooms_and_before_after.png"
+      ],
+      "answer": "Rooms per household correlates r = 0.15 with value and adds signal beyond raw room counts. After preprocessing, StandardScaler puts median_income on a mean-0/std-1 scale (same shape, comparable units), and the 207 missing total_bedrooms values are imputed with the training median (435)."
+    }
+  ],
+  "insights": [
+    {
+      "title": "Income is the primary price driver",
+      "detail": "median_income correlates r = 0.69 with the target and the top income decile is 4.3x more expensive than the bottom one. Any data-quality work on income pays off most."
+    },
+    {
+      "title": "Coastal premium is large and categorical",
+      "detail": "NEAR BAY districts have a median value of $233,800 vs $108,500 INLAND (2.2x). Ocean proximity should always be available and never dropped."
+    },
+    {
+      "title": "The target is artificially capped",
+      "detail": "965 districts (4.7%) are clipped at $500,001; the model cannot distinguish luxury homes above the cap and residuals will be compressed there."
+    },
+    {
+      "title": "Location is non-linear",
+      "detail": "Prices peak around the Bay Area latitude band and near the coast; trees/ensembles capture this, a plain linear model cannot without interaction terms."
+    },
+    {
+      "title": "Ratios beat raw counts",
+      "detail": "Rooms per household correlates r = 0.15 with price; dividing counts by households normalises district size and reduces the heavy skew of raw totals."
+    },
+    {
+      "title": "Missingness is small and isolated",
+      "detail": "Only total_bedrooms has missing values (207 rows, 1.0%), so median imputation inside the pipeline is safe and no rows need to be dropped."
+    }
+  ],
+  "figures": [
+    "figures/01_target_histogram.png",
+    "figures/02_income_vs_value.png",
+    "figures/03_ocean_proximity_bar.png",
+    "figures/04_ocean_proximity_pie.png",
+    "figures/05_geographic_bubble.png",
+    "figures/06_latitude_line.png",
+    "figures/07_income_decile_area.png",
+    "figures/08_age_boxplot.png",
+    "figures/09_outliers_boxplot.png",
+    "figures/10_feature_correlation_bar.png",
+    "figures/11_correlation_heatmap.png",
+    "figures/12_rooms_and_before_after.png"
+  ]
+}
