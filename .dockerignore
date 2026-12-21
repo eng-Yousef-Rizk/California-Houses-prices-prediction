@@ -1,9 +1,0 @@
-.venv
-venv
-__pycache__
-*.pyc
-.pytest_cache
-.git
-notebooks/.ipynb_checkpoints
-artifacts/batch/*.csv
-reports/*_log.txt
